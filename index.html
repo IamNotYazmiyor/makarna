@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canım Makarna!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom font ve gölge gibi temel stiller */
+        body {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .text-shadow {
+            text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Arka planda yağan şekiller için animasyon (GÜNCELLENDİ) */
+        @keyframes rainDown {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                /* Daha çok dönerek düşmesi için rotate(720deg) yapıldı */
+                transform: translateY(120vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .background-shape {
+            position: absolute;
+            font-size: 2rem; /* Emoji boyutu */
+            /* Emojileri biraz daha görünür yaptım */
+            color: rgba(255, 255, 255, 0.3);
+            animation-name: rainDown;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            /* Ekranın üstünden başlaması için top: -100px yapıldı */
+            top: -100px;
+            z-index: 0;
+        }
+
+        /* "Hayır" butonuna basıldığında kutunun sallanma animasyonu */
+        @keyframes shake {
+          10%, 90% { transform: translate3d(-1px, 0, 0); }
+          20%, 80% { transform: translate3d(2px, 0, 0); }
+          30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+          40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        .animate-shake {
+            animation: shake 0.82s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Konfeti patlaması için animasyon */
+        @keyframes burst {
+            0% {
+                transform: scale(0.5);
+                opacity: 1;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                transform: var(--transform-end) scale(0);
+                opacity: 0;
+            }
+        }
+        .confetti {
+            position: fixed; /* Ekranın geneline yayılması için */
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            opacity: 0;
+            animation: burst 1.2s ease-out forwards;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-yellow-300 via-red-400 to-orange-400 min-h-screen flex items-center justify-center p-4 overflow-hidden">
+
+    <!-- Arka plan animasyonu için container -->
+    <div id="background-animation" class="fixed top-0 left-0 w-full h-full"></div>
+
+    <!-- Ana içerik kutusu -->
+    <main id="main-content" class="text-center p-8 bg-white/30 backdrop-blur-md rounded-2xl shadow-2xl max-w-lg mx-auto w-full transition-transform duration-500 z-10 relative">
+        <!-- Başlık -->
+        <h1 class="text-5xl md:text-6xl font-bold mb-4 text-shadow text-white">Canım Makarnaaaa 😋🍝</h1>
+        <!-- Alt Metin -->
+        <p class="text-xl md:text-2xl mb-8 text-white text-shadow">Hastanedeyim, yengem! Bana evden makarna getirebilir misin?</p>
+
+        <!-- Butonlar -->
+        <div id="buttons" class="flex flex-col sm:flex-row gap-4 justify-center">
+            <button id="yesBtn" class="w-full sm:w-auto text-xl font-bold py-4 px-8 rounded-full shadow-lg transform transition-transform duration-200 ease-in-out bg-green-500 text-white hover:bg-green-600 hover:scale-105 hover:-rotate-3 focus:outline-none focus:ring-4 focus:ring-green-300 active:scale-95">
+                Tabii ki getiriyorum 😍
+            </button>
+            <button id="noBtn" class="w-full sm:w-auto text-xl font-bold py-4 px-8 rounded-full shadow-lg transform transition-transform duration-200 ease-in-out bg-red-500 text-white hover:bg-red-600 hover:scale-105 hover:rotate-3 focus:outline-none focus:ring-4 focus:ring-red-300 active:scale-95">
+                Hayır 🙃
+            </button>
+        </div>
+
+        <!-- Sonuç Mesajı -->
+        <div id="result" class="hidden mt-8 text-3xl font-bold text-white text-shadow">
+            <!-- Mesaj buraya gelecek -->
+        </div>
+    </main>
+
+    <script>
+        // Gerekli HTML elementlerini seçiyoruz
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const buttonsContainer = document.getElementById('buttons');
+        const resultContainer = document.getElementById('result');
+        const mainContent = document.getElementById('main-content');
+        const backgroundAnimationContainer = document.getElementById('background-animation');
+
+        // --- Arka Plan Animasyonu Oluşturma (GÜNCELLENDİ) ---
+        // Makarna temasına uygun daha fazla emoji eklendi
+        const shapes = ['🍝', '🧀', '🍅', '❤️', '😋', '🥰', '👌', '✨'];
+        // Daha yoğun bir yağmur efekti için emoji sayısı artırıldı
+        const numShapes = 35; 
+
+        for (let i = 0; i < numShapes; i++) {
+            const shape = document.createElement('div');
+            shape.classList.add('background-shape');
+            shape.innerHTML = shapes[Math.floor(Math.random() * shapes.length)];
+            shape.style.left = `${Math.random() * 100}vw`;
+            // Animasyon gecikme ve süreleri daha dinamik hale getirildi
+            shape.style.animationDelay = `${Math.random() * 10}s`;
+            shape.style.animationDuration = `${7 + Math.random() * 8}s`;
+            shape.style.fontSize = `${1.5 + Math.random() * 1.5}rem`;
+            backgroundAnimationContainer.appendChild(shape);
+        }
+
+        // --- Konfeti Patlatma Fonksiyonu ---
+        function triggerConfetti() {
+            const numConfetti = 100;
+            const colors = ['#fde047', '#ef4444', '#f97316', '#22c55e', '#3b82f6', '#ffffff'];
+
+            for (let i = 0; i < numConfetti; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = '50%';
+                confetti.style.top = '50%';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                const angle = Math.random() * 360;
+                const distance = Math.random() * (window.innerWidth / 2.5);
+                const translateX = Math.cos(angle * Math.PI / 180) * distance;
+                const translateY = Math.sin(angle * Math.PI / 180) * distance;
+                const rotate = Math.random() * 720 - 360;
+
+                confetti.style.setProperty('--transform-end', `translate(${translateX}px, ${translateY}px) rotate(${rotate}deg)`);
+                document.body.appendChild(confetti);
+
+                setTimeout(() => confetti.remove(), 1200);
+            }
+        }
+
+        // --- Butonlara Tıklama Olayları ---
+        yesBtn.addEventListener('click', () => {
+            buttonsContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            resultContainer.innerHTML = 'Yengem geliyor, makarna yolda! 🥳🎉';
+            triggerConfetti();
+
+            // --- YENİ EKLENTİ: Büyük Makarna Emojisi Efekti ---
+            const bigPasta = document.createElement('div');
+            bigPasta.innerHTML = '🍝';
+            bigPasta.style.position = 'fixed';
+            bigPasta.style.left = '50%';
+            bigPasta.style.top = '50%';
+            bigPasta.style.fontSize = '20rem';
+            bigPasta.style.zIndex = '101';
+            bigPasta.style.transform = 'translate(-50%, -50%) scale(0)';
+            bigPasta.style.transition = 'all 0.8s cubic-bezier(0.18, 0.89, 0.32, 1.28)';
+            document.body.appendChild(bigPasta);
+
+            // Emojiyi büyüt
+            setTimeout(() => {
+                bigPasta.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 50);
+
+            // Emojiyi soluklaştırarak kaybet
+            setTimeout(() => {
+                bigPasta.style.opacity = '0';
+                bigPasta.style.transform = 'translate(-50%, -50%) scale(1.5)';
+            }, 800);
+
+            // Emojiyi DOM'dan kaldır
+            setTimeout(() => {
+                bigPasta.remove();
+            }, 1600);
+        });
+
+        noBtn.addEventListener('click', () => {
+            buttonsContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            resultContainer.innerHTML = '<span class="inline-block text-5xl animate-bounce">😭</span><br>Ama ben çok isterdim...';
+            mainContent.classList.add('animate-shake');
+        });
+    </script>
+</body>
+</html>
+
+
